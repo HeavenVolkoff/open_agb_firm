@@ -24,24 +24,46 @@
 #include "arm11/console.h"
 #include "arm11/drivers/codec.h"
 #include "arm11/drivers/hid.h"
+#include "arm11/drivers/lgy11.h"
 #include "arm11/power.h"
 
 
 
 int main(void)
 {
+	u32 curExtra, lastExtra;
+	lastExtra = 0;
+	bool curLgySleep, lastLgySleep;
+	lastLgySleep = false;
+
 	Result res = oafParseConfigEarly();
 	GFX_init(GFX_BGR8, GFX_BGR565, GFX_TOP_2D);
 	changeBacklight(0); // Apply backlight config.
 	consoleInit(GFX_LCD_BOT, NULL);
-	//CODEC_init();
 
 	if(res == RES_OK && (res = oafInitAndRun()) == RES_OK)
 	{
 		while(1)
 		{
 			hidScanInput();
-			if(hidGetExtraKeys(0) & (KEY_POWER_HELD | KEY_POWER)) break;
+
+			curExtra = hidGetExtraKeys(0);
+			if(curExtra & (KEY_POWER_HELD | KEY_POWER)) break;
+
+			curLgySleep = LGY_isSleeping();
+
+			// Check if shell was closed, or if GBA slept itself
+			if(((curExtra & KEY_SHELL) && !(lastExtra & KEY_SHELL)) || (curLgySleep && !lastLgySleep))
+			{
+				oafSleep();
+			}
+			else if((!(curExtra & KEY_SHELL) && (lastExtra & KEY_SHELL) && !curLgySleep) || (!curLgySleep && lastLgySleep))
+			{
+				oafWakeup();
+			}
+
+			lastExtra = curExtra;
+			lastLgySleep = curLgySleep;
 
 			oafUpdate();
 		}

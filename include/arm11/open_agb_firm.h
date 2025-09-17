@@ -31,6 +31,8 @@ Result oafParseConfigEarly(void);
 void changeBacklight(s16 amount);
 Result oafInitAndRun(void);
 void oafUpdate(void);
+void oafSleep(void);
+void oafWakeup(void);
 void oafFinish(void);
 
 #ifdef __cplusplus

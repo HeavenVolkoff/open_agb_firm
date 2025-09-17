@@ -38,11 +38,21 @@
 #include "arm11/drivers/lgy11.h"
 #include "kernel.h"
 #include "kevent.h"
+// #include "arm11/drivers/pdn.h"
+#include "arm11/drivers/timer.h"
+#include "arm11/drivers/lgycap.h"
+#include "arm11/drivers/interrupt.h"
 
 
 static KHandle g_frameReadyEvent = 0;
 
+typedef enum
+{
+	RUNNING,
+	SLEEP,
+} State;
 
+static State g_runState = RUNNING;
 
 static u32 fixRomPadding(const u32 romFileSize)
 {
@@ -275,6 +285,7 @@ Result oafParseConfigEarly(void)
 
 Result oafInitAndRun(void)
 {
+	g_runState = RUNNING;
 	Result res;
 	char *const filePath = (char*)calloc(512, 1);
 	if(filePath != NULL)
@@ -353,6 +364,7 @@ Result oafInitAndRun(void)
 
 void oafUpdate(void)
 {
+	if (g_runState != RUNNING) return;
 	const u32 *const maps = g_oafConfig.buttonMaps;
 	const u32 kHeld = hidKeysHeld();
 	u16 pressed = 0;
@@ -367,6 +379,48 @@ void oafUpdate(void)
 	updateBacklight();
 	waitForEvent(g_frameReadyEvent);
 	clearEvent(g_frameReadyEvent);
+}
+
+void oafSleep(void)
+{
+	if(g_runState == SLEEP) return;
+	LGYCAP_stop(LGYCAP_DEV_TOP);
+	IRQ_disable(IRQ_CDMA_EVENT0);
+	clearEvent(g_frameReadyEvent);
+
+	CODEC_setVolumeOverride(-128);
+
+	// Have ARM9 commandeer the ARM7 and force it into sleep
+	LGY_sleepGba();
+
+	CODEC_deinit();
+
+	// Wait a frame for ARM7 to finish sleeping
+	TIMER_sleepMs(17);
+
+	GFX_sleep();
+	// PDN_sleep();
+
+	MCU_setPowerLedPattern(MCU_PWR_LED_SLEEP);
+}
+
+void oafWakeup(void)
+{
+	if (g_runState != SLEEP) return;
+	MCU_setPowerLedPattern(MCU_PWR_LED_AUTO);
+
+	// PDN_wakeup();
+	GFX_sleepAwake();    
+
+	LGYCAP_start(LGYCAP_DEV_TOP);
+	IRQ_enable(IRQ_CDMA_EVENT0);
+
+	CODEC_wakeup();
+
+	// Force the GBA to wake up
+	LGY_wakeGba();
+
+	CODEC_setVolumeOverride(g_oafConfig.volume);
 }
 
 void oafFinish(void)
