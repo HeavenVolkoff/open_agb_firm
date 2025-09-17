@@ -29,7 +29,6 @@
 #define DEFAULT_CONFIG  "[general]\n"             \
                         "backlight=64\n"          \
                         "backlightSteps=5\n"      \
-                        "directBoot=false\n"      \
                         "useGbaDb=true\n"         \
                         "useSavesFolder=true\n\n" \
                                                   \
@@ -56,7 +55,6 @@ OafConfig g_oafConfig =
 	// [general]
 	64,    // backlight
 	5,     // backlightSteps
-	false, // directBoot
 	true,  // useGbaDb
 	true,  // useSavesFolder
 
@@ -142,8 +140,6 @@ static int cfgIniCallback(void *user, const char *section, const char *name, con
 			config->backlight = (u8)strtoul(value, NULL, 10);
 		else if(strcmp(name, "backlightSteps") == 0)
 			config->backlightSteps = (u8)strtoul(value, NULL, 10);
-		else if(strcmp(name, "directBoot") == 0)
-			config->directBoot = (strcmp(value, "false") == 0 ? false : true);
 		else if(strcmp(name, "useGbaDb") == 0)
 			config->useGbaDb = (strcmp(value, "true") == 0 ? true : false);
 		else if(strcmp(name, "useSavesFolder") == 0)
