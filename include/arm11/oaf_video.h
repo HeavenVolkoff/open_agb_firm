@@ -22,4 +22,5 @@
 
 
 KHandle OAF_videoInit(void);
+void OAF_load_border(void);
 void OAF_videoExit(void);

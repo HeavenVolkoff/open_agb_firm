@@ -442,6 +442,22 @@ static KHandle setupFrameCapture(const u8 scaler, const bool colorCorrectionEnab
 	return LGYCAP_init(LGYCAP_DEV_TOP, &gbaCfg);
 }
 
+void OAF_load_border(void)
+{
+	if(g_oafConfig.scaler != 0) return; // No borders for scaled modes.
+
+	// Load border if any exists.
+	void *const borderBuf = GFX_getBuffer(GFX_LCD_TOP, GFX_SIDE_LEFT);
+	if(fsQuickRead("border.bgr", borderBuf, 400 * 240 * 3) == RES_OK)
+	{
+		// Abuse currently invisible frame buffer as temporary buffer.
+		// Copy border in swizzled form to GPU render buffer.
+		GX_displayTransfer(borderBuf, PPF_DIM(240, 400), (u32*)GPU_RENDER_BUF_ADDR,
+							PPF_DIM(240, 400), PPF_O_FMT(GX_BGR8) | PPF_I_FMT(GX_BGR8) | PPF_OUT_TILED);
+		GFX_waitForPPF();
+	}
+}
+
 KHandle OAF_videoInit(void)
 {
 #ifdef NDEBUG
@@ -489,19 +505,7 @@ KHandle OAF_videoInit(void)
 	// Adjust hardware gamma table.
 	adjustGammaTableForGba();
 
-	// Load border if any exists.
-	if(scaler == 0) // No borders for scaled modes.
-	{
-		// Abuse currently invisible frame buffer as temporary buffer.
-		void *const borderBuf = GFX_getBuffer(GFX_LCD_TOP, GFX_SIDE_LEFT);
-		if(fsQuickRead("border.bgr", borderBuf, 400 * 240 * 3) == RES_OK)
-		{
-			// Copy border in swizzled form to GPU render buffer.
-			GX_displayTransfer(borderBuf, PPF_DIM(240, 400), (u32*)GPU_RENDER_BUF_ADDR,
-			                   PPF_DIM(240, 400), PPF_O_FMT(GX_BGR8) | PPF_I_FMT(GX_BGR8) | PPF_OUT_TILED);
-			GFX_waitForPPF();
-		}
-	}
+	OAF_load_border();
 
 	return frameReadyEvent;
 }

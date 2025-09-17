@@ -418,10 +418,15 @@ void oafWakeup(void)
 	LGYCAP_start(LGYCAP_DEV_TOP);
 	IRQ_enable(IRQ_CDMA_EVENT0);
 
+	OAF_load_border();
+
 	CODEC_wakeup();
 
 	// Force the GBA to wake up
 	LGY_wakeGba();
+
+	// Wait a frame before restoring sound
+	TIMER_sleepMs(17);
 
 	CODEC_setVolumeOverride(g_oafConfig.volume);
 
