@@ -27,16 +27,16 @@
 #include "arm11/drivers/lgy11.h"
 #include "arm11/power.h"
 
-
-
 int main(void)
 {
 	u32 curExtra, lastExtra;
-	lastExtra = 0;
 	bool curLgySleep, lastLgySleep;
+	Result res;
+
+	res = oafParseConfigEarly();
+	lastExtra = 0;
 	lastLgySleep = false;
 
-	Result res = oafParseConfigEarly();
 	GFX_init(GFX_BGR8, GFX_BGR565, GFX_TOP_2D);
 	changeBacklight(0); // Apply backlight config.
 	consoleInit(GFX_LCD_BOT, NULL);

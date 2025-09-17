@@ -38,7 +38,7 @@
 #include "arm11/drivers/lgy11.h"
 #include "kernel.h"
 #include "kevent.h"
-// #include "arm11/drivers/pdn.h"
+#include "arm11/drivers/pdn.h"
 #include "arm11/drivers/timer.h"
 #include "arm11/drivers/lgycap.h"
 #include "arm11/drivers/interrupt.h"
@@ -399,9 +399,12 @@ void oafSleep(void)
 	TIMER_sleepMs(17);
 
 	GFX_sleep();
-	// PDN_sleep();
 
 	MCU_setPowerLedPattern(MCU_PWR_LED_SLEEP);
+
+	PDN_sleep();
+
+	g_runState = SLEEP;
 }
 
 void oafWakeup(void)
@@ -409,7 +412,7 @@ void oafWakeup(void)
 	if (g_runState != SLEEP) return;
 	MCU_setPowerLedPattern(MCU_PWR_LED_AUTO);
 
-	// PDN_wakeup();
+	PDN_wakeup();
 	GFX_sleepAwake();    
 
 	LGYCAP_start(LGYCAP_DEV_TOP);
@@ -421,6 +424,8 @@ void oafWakeup(void)
 	LGY_wakeGba();
 
 	CODEC_setVolumeOverride(g_oafConfig.volume);
+
+	g_runState = RUNNING;
 }
 
 void oafFinish(void)
