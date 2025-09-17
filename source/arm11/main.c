@@ -30,10 +30,11 @@
 int main(void)
 {
 	u32 curExtra, lastExtra;
-	bool curLgySleep, lastLgySleep;
+	bool reboot, curLgySleep, lastLgySleep;
 	Result res;
 
 	res = oafParseConfigEarly();
+	reboot = false;
 	lastExtra = 0;
 	lastLgySleep = false;
 
@@ -49,6 +50,10 @@ int main(void)
 
 			curExtra = hidGetExtraKeys(0);
 			if(curExtra & (KEY_POWER_HELD | KEY_POWER)) break;
+			if(curExtra & (KEY_HOME)) {
+				reboot = true;
+				break;
+			}
 
 			curLgySleep = LGY_isSleeping();
 
@@ -76,7 +81,10 @@ int main(void)
 	GFX_deinit();
 	fUnmount(FS_DRIVE_SDMC); // TODO: Move elsewhere. __systemDeinit() already calls it.
 
-	power_off();
+	if (reboot)
+		power_reboot();
+	else
+		power_off();
 
 	return 0;
 }
