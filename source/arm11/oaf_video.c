@@ -444,11 +444,11 @@ static KHandle setupFrameCapture(const u8 scaler, const bool colorCorrectionEnab
 
 void OAF_load_border(void)
 {
-	if(g_oafConfig.scaler != 0) return; // No borders for scaled modes.
+	const char* const borderPath = g_oafConfig.scaler == 0 ? "border.bgr" : "border_scaled.bgr";
 
 	// Load border if any exists.
 	void *const borderBuf = GFX_getBuffer(GFX_LCD_TOP, GFX_SIDE_LEFT);
-	if(fsQuickRead("border.bgr", borderBuf, 400 * 240 * 3) == RES_OK)
+	if(fsQuickRead(borderPath, borderBuf, 400 * 240 * 3) == RES_OK)
 	{
 		// Abuse currently invisible frame buffer as temporary buffer.
 		// Copy border in swizzled form to GPU render buffer.
