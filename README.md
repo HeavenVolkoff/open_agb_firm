@@ -60,6 +60,9 @@ General settings.
 `u8 backlightSteps` - How much to adjust backlight brightness by.
 * Default: `5`
 
+`bool directBoot` - Skip GBA BIOS intro at game startup.
+* Default: `false`
+
 `bool useGbaDb` - Use `gba_db.bin` to get save types.
 * Default: `true`
 

@@ -37,6 +37,7 @@ typedef struct
 	// [general]
 	u8 backlight;       // Both LCDs.
 	u8 backlightSteps;
+	bool directBoot;
 	bool useGbaDb;
 	bool useSavesFolder;
 

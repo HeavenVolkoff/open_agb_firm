@@ -336,7 +336,7 @@ Result oafInitAndRun(void)
 			CODEC_setVolumeOverride(g_oafConfig.volume);
 
 			// Prepare ARM9 for GBA mode + save loading.
-			res = LGY_prepareGbaMode(saveType, filePath);
+			res = LGY_prepareGbaMode(g_oafConfig.directBoot, saveType, filePath);
 			if(res == RES_OK)
 			{
 				// Initialize video output (frame capture, post processing ect.).
