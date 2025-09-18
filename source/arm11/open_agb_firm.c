@@ -44,15 +44,8 @@
 #include "arm11/drivers/interrupt.h"
 
 
+static bool sleeping = true;
 static KHandle g_frameReadyEvent = 0;
-
-typedef enum
-{
-	RUNNING,
-	SLEEP,
-} State;
-
-static State g_runState = RUNNING;
 
 static u32 fixRomPadding(const u32 romFileSize)
 {
@@ -285,7 +278,7 @@ Result oafParseConfigEarly(void)
 
 Result oafInitAndRun(void)
 {
-	g_runState = RUNNING;
+	sleeping = false;
 	Result res;
 	char *const filePath = (char*)calloc(512, 1);
 	if(filePath != NULL)
@@ -364,7 +357,8 @@ Result oafInitAndRun(void)
 
 void oafUpdate(void)
 {
-	if (g_runState != RUNNING) return;
+	if (sleeping) return;
+
 	const u32 *const maps = g_oafConfig.buttonMaps;
 	const u32 kHeld = hidKeysHeld();
 	u16 pressed = 0;
@@ -383,54 +377,77 @@ void oafUpdate(void)
 
 void oafSleep(void)
 {
-	if(g_runState == SLEEP) return;
-	LGYCAP_stop(LGYCAP_DEV_TOP);
-	IRQ_disable(IRQ_CDMA_EVENT0);
-	clearEvent(g_frameReadyEvent);
+	if(sleeping) return;
 
+	// Mute sound before entering sleep, to avoid pops/clicks.
 	CODEC_setVolumeOverride(-128);
+
+	// Stop GBA video capture.
+	LGYCAP_stop(LGYCAP_DEV_TOP);
+
+	// Disable interrups for Direct Memory Access.
+	IRQ_disable(IRQ_CDMA_EVENT0);
+
+	// Clear any unprocessed frame ready events.
+	clearEvent(g_frameReadyEvent);
 
 	// Have ARM9 commandeer the ARM7 and force it into sleep
 	LGY_sleepGba();
 
-	CODEC_deinit();
-
 	// Wait a frame for ARM7 to finish sleeping
 	TIMER_sleepMs(17);
 
+	// Disable Audio CODEC and put it to sleep
+	CODEC_deinit();
+
+	// Put the graphics system to sleep
 	GFX_sleep();
 
+	// Set the power LED pattern to sleep mode.
+	// This must be called before PND_sleep(), because otherwise the power LED pattern won't change.
 	MCU_setPowerLedPattern(MCU_PWR_LED_SLEEP);
 
+	// Finish putting the rest of the system to sleep
 	PDN_sleep();
 
-	g_runState = SLEEP;
+	sleeping = true;
 }
 
 void oafWakeup(void)
 {
-	if (g_runState != SLEEP) return;
+	if (!sleeping) return;
+
+	// Set the power LED pattern to auto (normal) mode.
 	MCU_setPowerLedPattern(MCU_PWR_LED_AUTO);
 
+	// Wake up the system
 	PDN_wakeup();
-	GFX_sleepAwake();    
 
+	// Wake up the graphics system
+	GFX_sleepAwake();
+
+	// Restart GBA video capture
 	LGYCAP_start(LGYCAP_DEV_TOP);
+
+	// Re-enable interrupts for Direct Memory Access.
 	IRQ_enable(IRQ_CDMA_EVENT0);
 
+	// Redraw borders (as they are lost when VRAM is powered down).
 	OAF_load_border();
 
+	// Re-initialize Audio CODEC
 	CODEC_wakeup();
 
-	// Force the GBA to wake up
+	// Signal ARM7 to wake up
 	LGY_wakeGba();
 
-	// Wait a frame before restoring sound
+	// Wait a frame before everything is stable again
 	TIMER_sleepMs(17);
 
+	// Retore audio volume
 	CODEC_setVolumeOverride(g_oafConfig.volume);
 
-	g_runState = RUNNING;
+	sleeping = false;
 }
 
 void oafFinish(void)
